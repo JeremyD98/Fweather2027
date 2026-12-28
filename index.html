@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fweather 2027</title>
+<meta name="description" content="Fwea's weather: what it's like, what to wear, and everything else.">
+<!-- The map only answers pages that say where they are from. -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0B1437">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fweather">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-sky="day" data-panel="dark">
+<div id="pull" aria-hidden="true"><span></span></div>
+<main id="app">
+
+<section id="glance" aria-label="Right now">
+  <div class="sky-bands" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="orb" id="orb" aria-hidden="true"></div>
+  <div id="banner">FWEATHER 2027</div>
+  <header>
+    <button id="placeBtn" aria-haspopup="dialog"><span id="placeName"></span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <span id="when"></span>
+    <button id="chatBtn" aria-label="Hear from the characters" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 5.500A2.500 2.500 0 0 1 6.500 3h11A2.500 2.500 0 0 1 20 5.500v8a2.500 2.500 0 0 1-2.500 2.500H10l-4.500 4v-4A2.500 2.500 0 0 1 4 13.500z"/></svg></button>
+  </header>
+  <div class="now"><div id="temp" aria-live="polite">&nbsp;</div><p id="feels"></p><p id="uv"></p></div>
+  <p id="countdown" hidden></p>
+  <h1 id="verdict"></h1>
+  <p id="highlight"></p>
+  <button id="alertBar" hidden></button>
+  <div class="scene" id="scene" aria-hidden="true"></div>
+  <div class="panel">
+    <ul id="wear" aria-label="What to wear"></ul>
+    <button id="voice" aria-haspopup="dialog"></button>
+    <button class="next" data-go="day">See the whole day<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+  </div>
+</section>
+
+<section id="day" aria-label="The day, hour by hour">
+  <button class="up" data-go="glance">Back to now</button>
+  <div class="day-sky" id="daySky">
+    <div class="orb" id="dayOrb" aria-hidden="true"></div>
+    <div id="dayScene" aria-hidden="true"></div>
+    <div class="day-nav"><button id="prevDay" aria-label="Previous day"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="dayTitle"></h2><button id="nextDay" aria-label="Next day"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <div class="day-now"><div id="dayTime"></div><div id="dayTemp"></div><p id="dayNote"></p></div>
+  </div>
+  <div class="panel">
+    <div id="lanes"></div>
+    <input type="range" id="scrub" min="0" max="23" step="1" aria-label="Time of day">
+    <div class="ticks" aria-hidden="true"><span>12am</span><span>6am</span><span>noon</span><span>6pm</span><span>11pm</span></div>
+    <div class="pair" id="tips"></div>
+    <button class="next" data-go="all">Everything<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+  </div>
+</section>
+
+<section id="all" aria-label="Everything">
+  <button class="up" data-go="day">Back to the day</button>
+  <h1>Everything</h1>
+  <div id="warnings"></div>
+  <div class="block"><h2>Next 10 days</h2><p class="sub" id="agree"></p><ul id="days"></ul></div>
+  <div class="block"><div class="row"><h2>Rain radar</h2><span class="sub" id="radarTime" aria-live="off"></span></div>
+    <div id="radar"><div id="map"></div><div class="map-btns"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button></div><button id="play" aria-label="Play radar"></button><p id="mapMsg" hidden></p><p id="radarMsg" hidden></p><p class="credit">Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Radar by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a></p></div>
+    <input type="range" id="radarScrub" min="0" max="12" value="12" aria-label="Radar time, past two hours">
+  </div>
+  <div class="block"><h2>Right now</h2><div class="facts" id="facts"></div></div>
+  <div class="block"><h2>Sun and moon</h2><div id="sunmoon"></div></div>
+  <div class="block"><h2>Places</h2><ul id="places"></ul><button class="plain" id="addPlace">Add a place</button></div>
+  <div class="block" id="alertsBlock" hidden><h2>Alerts</h2><p class="sub">Rain on the way, a southerly, or a new warning for Sydney. Quiet from 10pm to 6:30am unless it's serious. Leave Apple's weather alerts on too.</p><button class="plain" id="alertsBtn">Turn on alerts</button><p class="sub" id="alertsMsg" role="status"></p></div>
+  <div class="block"><h2>Keepsakes</h2><a class="plain link" href="advent-2026.html">Advent calendar, 2026</a></div>
+  <footer><p id="updated"></p><p>Forecast by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Air quality from CAMS.</p>
+  <button class="plain" id="infoBtn">replay the intro</button><br><button id="version"></button><label id="tester" hidden>Test a date <input type="date" id="testDate"></label></footer>
+</section>
+</main>
+
+<div id="tour" hidden>
+  <div id="tourLight"></div>
+  <div id="tourCard" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="tourName" aria-describedby="tourSay">
+    <div id="tourHead"><span id="tourFace"></span><b id="tourName">Shrek</b><small id="tourCount"></small></div>
+    <p id="tourSay" aria-live="polite"></p>
+    <div id="tourBtns"><button id="tourSkip">Skip</button><button id="tourBack">Back</button><button id="tourNext">Next</button></div>
+  </div>
+</div>
+
+<dialog id="placeSheet" aria-label="Choose a place">
+  <div class="row"><h2>Places</h2><button id="closePlaces">Done</button></div>
+  <form id="searchForm"><input id="search" type="search" placeholder="Suburb or city" autocomplete="off" aria-label="Search for a suburb or city"><button>Search</button></form>
+  <button class="plain" id="useHere">Use where I am</button>
+  <p class="sub" id="searchMsg" role="status"></p>
+  <ul id="results"></ul>
+  <ul id="placeList" aria-label="Pinned places"></ul>
+  <h3 id="recentHead">Recent searches</h3>
+  <ul id="recentList" aria-labelledby="recentHead"></ul>
+</dialog>
+
+<dialog id="voiceSheet" aria-label="Characters">
+  <div id="cast"></div>
+  <div id="voiceBody" aria-live="polite" tabindex="-1" autofocus></div>
+  <div class="row"><button class="plain" id="again">Another one</button><button class="plain" id="closeVoices">Done</button></div>
+</dialog>
+
+<script src="config.js"></script>
+<script src="content.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

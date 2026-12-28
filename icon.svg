@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- A sunny day in the app, with a heart for the sun. Colours are the "hot" sky in app.css. -->
+  <defs><path id="h" d="M256 352C214 322 130 262 130 188c0-42 31-72 69-72 25 0 46 13 57 34 11-21 32-34 57-34 38 0 69 30 69 72 0 74-84 134-126 164z"/></defs>
+  <rect width="512" height="512" fill="#1B4FD1"/><rect y="150" width="512" height="362" fill="#2459DE"/><rect y="290" width="512" height="222" fill="#3568E8"/>
+  <g fill="#FFD23F" stroke="#FFD23F" stroke-linejoin="round"><use href="#h" stroke-width="84" opacity=".2"/><use href="#h" stroke-width="16"/></g>
+  <path d="M0 372c34-30 78-26 116-8 40-22 92-10 118 30 14 22 30 30 52 34H0z" fill="#101B47"/>
+  <rect y="424" width="512" height="88" fill="#123A9E"/>
+  <path d="M512 356l-40 8-16 26-34 8-12 24-38 10-14 18h154z" fill="#0B1437"/>
+  <path d="M48 462h92M196 482h84M330 466h60" stroke="#6F9BFF" stroke-width="8" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>An Advent Calendar, 2026</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#141f19">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Kalam:wght@400;700&display=swap">
+<!-- The 2026 advent calendar, lifted from Weather Hub v47 as a keepsake. Every door is unlocked.
+     The notes are sealed exactly as they were. Don't edit them here. -->
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --app-h: 100vh; }
+html, body { overscroll-behavior: none; background: #141f19; overflow: hidden; }
+body { color: #ecdfc4; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+#app { position: absolute; top: 0; left: 0; right: 0; height: var(--app-h); overflow: hidden; }
+/* ---------- Fwea's advent calendar ----------
+   A printed advent calendar pinned to a dark green board: flat inks on grainy paper, doors in mixed
+   sizes, anything personal in handwriting. It should feel handmade, not generated, so no gradients,
+   no glow, no perfect grid. Everything is scoped to .cal so its tokens and fonts never reach the weather.
+   This is the one place colour appears outside the sky and the portraits, and only in December. */
+.cal {
+  --night: #141f19; --board: #1f3429;
+  --red: #93302c; --green: #2f4b3b; --mustard: #c3953f; --cream: #ecdfc4;
+  --paper: #f3e8d2; --paper-ink: #2e2420;
+  --print: 'Young Serif', Georgia, serif;
+  --hand: 'Kalam', 'Segoe Print', 'Bradley Hand', cursive;
+  /* Grain: fractal noise turned into dark specks. Full strength for layers with their own opacity,
+     soft for straight backgrounds. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .35 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  color-scheme: dark;
+}
+/* The sheet is the night behind the board, with a little static snow. */
+#adventSheet {
+  color: var(--cream); border-top-color: rgba(236,223,196,.16);
+  background:
+    radial-gradient(circle at 12% 20%, rgba(236,223,196,.5) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 63% 9%, rgba(236,223,196,.35) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 86% 47%, rgba(236,223,196,.45) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 34% 64%, rgba(236,223,196,.3) 0 1.4px, transparent 2px),
+    radial-gradient(circle at 7% 83%, rgba(236,223,196,.4) 0 1px, transparent 1.6px),
+    var(--grain-soft), var(--night);
+  background-size: 170px 150px, 170px 150px, 170px 150px, 170px 150px, 170px 150px, 160px 160px, auto;
+}
+#adventSheet .grab { background: rgba(236,223,196,.22); }
+/* One screen, no scroll: the sheet is exactly as tall as it may be, and the board takes whatever the header leaves. */
+#adventSheet { display: flex; flex-direction: column; height: calc(100% - env(safe-area-inset-top) - 40px); overflow: hidden; padding-bottom: calc(env(safe-area-inset-bottom) + 12px); }
+.cal-head { flex: none; padding: 0 2px 12px; }
+.cal-for { display: inline-block; font-family: var(--hand); font-size: 17px; color: var(--mustard); transform: rotate(-2deg); transform-origin: left bottom; }
+.cal-title { font-family: var(--print); font-weight: 400; font-size: clamp(24px, 7.4vw, 30px); line-height: 1.05; margin-top: 1px; white-space: nowrap; }
+.cal-status { font-family: var(--hand); font-size: 17px; line-height: 1.3; color: rgba(236,223,196,.85); margin-top: 5px; }
+.cal-foot { flex: none; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 8px 4px 0; font-family: var(--hand); font-size: 16px; line-height: 1.2; opacity: .6; }
+.cal-sign { flex: none; text-align: right; }
+/* The note is a door of its own: tap it for the book the doors were drawn from. A faint dotted line says it's tappable. */
+.cal-note { text-align: left; padding: 6px 0; margin: -6px 0; text-decoration: underline dotted rgba(236,223,196,.5); text-underline-offset: 4px; touch-action: manipulation; }
+.cal-note:focus-visible { outline: 1.5px dashed var(--cream); outline-offset: 2px; }
+/* The book: one polaroid over a dark scrim, a tap anywhere puts it away. */
+.book-view { position: absolute; inset: 0; z-index: 37; display: grid; place-items: center; padding: calc(env(safe-area-inset-top) + 30px) 24px calc(env(safe-area-inset-bottom) + 30px);
+  background: rgba(10,16,12,.8); opacity: 0; pointer-events: none; transition: opacity .3s; touch-action: none; outline: none; }
+.book-view.on { opacity: 1; pointer-events: auto; }
+.book-photo { position: relative; padding: 10px 10px 34px; background: #fffdf8; box-shadow: 0 30px 70px rgba(0,0,0,.55); transform: translateY(12px) rotate(-.6deg); transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+.book-view.on .book-photo { transform: rotate(-2deg); }
+.book-photo::before { content: ''; position: absolute; top: -11px; left: 50%; width: 90px; height: 22px; margin-left: -45px; background: rgba(236,223,196,.8); transform: rotate(3deg); }
+.book-photo img { display: block; max-width: min(72vw, 420px); max-height: calc(var(--app-h, 100vh) - 190px); width: auto; height: auto; }
+@media (prefers-reduced-motion: reduce) { .book-photo, .book-view { transition: none; } }
+
+.board { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 24px 9px 9px; background: var(--board); border-radius: 6px 9px 5px 8px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.55), 0 4px 10px rgba(0,0,0,.35); }
+.board::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--grain); opacity: .4; pointer-events: none; }
+/* Fairy lights strung along the top of the board. Flat inks, no glow, they just hang there. */
+.board .lights { position: absolute; top: 0; left: 0; width: 100%; height: auto; pointer-events: none; }
+.doors { position: relative; flex: 1; min-height: 0; }
+/* Columns and row height come from fitBoard(), so the 25 doors always fill the board exactly. */
+.doors-grid { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); grid-auto-rows: var(--row, 60px); grid-auto-flow: dense; gap: 7px; }
+
+/* A door is a paper inside with a coloured front hinged on its left edge. */
+.adoor { position: relative; padding: 0; perspective: 700px; container-type: size; border-radius: 3px 5px 2px 4px; touch-action: manipulation; }
+.adoor.wide { grid-column: span 2; }
+.adoor.tall { grid-row: span 2; }
+.adoor.big { grid-column: span 2; grid-row: span 2; }
+.adoor .inside, .adoor .front { position: absolute; inset: 0; border-radius: inherit; }
+.adoor .inside { display: grid; place-content: center; justify-items: center; gap: 5px; background: var(--paper); color: var(--paper-ink); box-shadow: inset 0 2px 7px rgba(0,0,0,.4); }
+.adoor .inside img { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); object-fit: cover; border-radius: 2px; }
+.adoor .inside::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--grain); opacity: .3; pointer-events: none; }
+/* Just the picture behind the door, no words. */
+.adoor .inside svg { width: min(32px, 44cqmin); height: auto; }
+.adoor.big .inside svg { width: min(56px, 36cqmin); }
+.adoor .front { z-index: 1; display: flex; padding: 11px 12px; font-family: var(--print); box-shadow: 0 2px 5px rgba(0,0,0,.45);
+  transform-origin: left center; backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform .8s cubic-bezier(.3,.7,.25,1); }
+/* The fronts are an art-deco print for a summer Christmas: gold fans with a red jewel under each, and little fir
+   sprigs between them, line-drawn on dark inks. Each door shows a different patch of the print (--px, --py). */
+.adoor .front { color: var(--cream); }
+.adoor .front::before { content: ''; position: absolute; inset: 5px; border: 1px solid var(--mustard); border-radius: 2px; opacity: .45; pointer-events: none; }
+.adoor .front::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--grain); opacity: .3; mix-blend-mode: multiply; pointer-events: none; }
+/* The number sits on a small plaque of the door's own ink, so it reads over the pattern. */
+/* Plaques, numbers and words scale with the door (cqmin is its shorter side), so narrow doors on small phones still fit. */
+.adoor .plaque { position: relative; z-index: 1; display: grid; justify-items: center; padding: min(4px, 5cqmin) min(8px, 9cqmin) min(5px, 6cqmin); background: var(--base); border: 1px solid rgba(195,149,63,.75); border-radius: 2px; box-shadow: 0 0 0 3px var(--base); }
+.adoor .front b { font-weight: 400; font-size: min(26px, 34cqmin); line-height: 1; }
+.adoor.wide .front b, .adoor.tall .front b { font-size: min(32px, 40cqmin); }
+.adoor .front { padding: min(11px, 10cqmin) min(12px, 11cqmin); }
+.ink-spruce .front { --base: #17332a; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2760%27%20height%3D%2760%27%20viewBox%3D%270%200%2060%2060%27%3E%3Cg%20fill%3D%27none%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M0%2030L0%20-26M0%2023.50Q-2.21%2020.79%20-4.92%2024.24M0%2023.50Q2.21%2020.79%204.92%2024.24M0%2018.50Q-3.58%2014.12%20-7.96%2019.69M0%2018.50Q3.58%2014.12%207.96%2019.69M0%2013.50Q-4.61%207.87%20-10.24%2015.04M0%2013.50Q4.61%207.87%2010.24%2015.04M0%208.50Q-5.23%202.11%20-11.62%2010.24M0%208.50Q5.23%202.11%2011.62%2010.24M0%203.50Q-5.39%20-3.09%20-11.99%205.30M0%203.50Q5.39%20-3.09%2011.99%205.30M0%20-1.50Q-5.09%20-7.72%20-11.31%200.20M0%20-1.50Q5.09%20-7.72%2011.31%200.20M0%20-6.50Q-4.34%20-11.80%20-9.63%20-5.05M0%20-6.50Q4.34%20-11.80%209.63%20-5.05M0%20-11.50Q-3.20%20-15.41%20-7.11%20-10.43M0%20-11.50Q3.20%20-15.41%207.11%20-10.43M0%20-16.50Q-1.72%20-18.61%20-3.83%20-15.93M0%20-16.50Q1.72%20-18.61%203.83%20-15.93M0%20-21.50Q-1.35%20-23.15%20-3.00%20-21.05M0%20-21.50Q1.35%20-23.15%203.00%20-21.05M0%2090L0%2034M0%2083.50Q-2.21%2080.79%20-4.92%2084.24M0%2083.50Q2.21%2080.79%204.92%2084.24M0%2078.50Q-3.58%2074.12%20-7.96%2079.69M0%2078.50Q3.58%2074.12%207.96%2079.69M0%2073.50Q-4.61%2067.87%20-10.24%2075.04M0%2073.50Q4.61%2067.87%2010.24%2075.04M0%2068.50Q-5.23%2062.11%20-11.62%2070.24M0%2068.50Q5.23%2062.11%2011.62%2070.24M0%2063.50Q-5.39%2056.91%20-11.99%2065.30M0%2063.50Q5.39%2056.91%2011.99%2065.30M0%2058.50Q-5.09%2052.28%20-11.31%2060.20M0%2058.50Q5.09%2052.28%2011.31%2060.20M0%2053.50Q-4.34%2048.20%20-9.63%2054.95M0%2053.50Q4.34%2048.20%209.63%2054.95M0%2048.50Q-3.20%2044.59%20-7.11%2049.57M0%2048.50Q3.20%2044.59%207.11%2049.57M0%2043.50Q-1.72%2041.39%20-3.83%2044.07M0%2043.50Q1.72%2041.39%203.83%2044.07M0%2038.50Q-1.35%2036.85%20-3.00%2038.95M0%2038.50Q1.35%2036.85%203.00%2038.95M60%2030L60%20-26M60%2023.50Q57.79%2020.79%2055.08%2024.24M60%2023.50Q62.21%2020.79%2064.92%2024.24M60%2018.50Q56.42%2014.12%2052.04%2019.69M60%2018.50Q63.58%2014.12%2067.96%2019.69M60%2013.50Q55.39%207.87%2049.76%2015.04M60%2013.50Q64.61%207.87%2070.24%2015.04M60%208.50Q54.77%202.11%2048.38%2010.24M60%208.50Q65.23%202.11%2071.62%2010.24M60%203.50Q54.61%20-3.09%2048.01%205.30M60%203.50Q65.39%20-3.09%2071.99%205.30M60%20-1.50Q54.91%20-7.72%2048.69%200.20M60%20-1.50Q65.09%20-7.72%2071.31%200.20M60%20-6.50Q55.66%20-11.80%2050.37%20-5.05M60%20-6.50Q64.34%20-11.80%2069.63%20-5.05M60%20-11.50Q56.80%20-15.41%2052.89%20-10.43M60%20-11.50Q63.20%20-15.41%2067.11%20-10.43M60%20-16.50Q58.28%20-18.61%2056.17%20-15.93M60%20-16.50Q61.72%20-18.61%2063.83%20-15.93M60%20-21.50Q58.65%20-23.15%2057.00%20-21.05M60%20-21.50Q61.35%20-23.15%2063.00%20-21.05M60%2090L60%2034M60%2083.50Q57.79%2080.79%2055.08%2084.24M60%2083.50Q62.21%2080.79%2064.92%2084.24M60%2078.50Q56.42%2074.12%2052.04%2079.69M60%2078.50Q63.58%2074.12%2067.96%2079.69M60%2073.50Q55.39%2067.87%2049.76%2075.04M60%2073.50Q64.61%2067.87%2070.24%2075.04M60%2068.50Q54.77%2062.11%2048.38%2070.24M60%2068.50Q65.23%2062.11%2071.62%2070.24M60%2063.50Q54.61%2056.91%2048.01%2065.30M60%2063.50Q65.39%2056.91%2071.99%2065.30M60%2058.50Q54.91%2052.28%2048.69%2060.20M60%2058.50Q65.09%2052.28%2071.31%2060.20M60%2053.50Q55.66%2048.20%2050.37%2054.95M60%2053.50Q64.34%2048.20%2069.63%2054.95M60%2048.50Q56.80%2044.59%2052.89%2049.57M60%2048.50Q63.20%2044.59%2067.11%2049.57M60%2043.50Q58.28%2041.39%2056.17%2044.07M60%2043.50Q61.72%2041.39%2063.83%2044.07M60%2038.50Q58.65%2036.85%2057.00%2038.95M60%2038.50Q61.35%2036.85%2063.00%2038.95%27%20stroke%3D%27%238fbfa4%27%20stroke-width%3D%271.1%27/%3E%3Cpath%20d%3D%27M2.81%2023.37%20L7.24%2020.86%20L9.17%2014.93%20L13.93%2014.04%20L16.92%208.97%20L21.68%209.75%20L25.54%205.89%20L30.00%208.29%20L34.46%205.89%20L38.32%209.75%20L43.08%208.97%20L46.07%2014.04%20L50.83%2014.93%20L52.76%2020.86%20L57.19%2023.37%20L30.00%2050.00%20ZM30.00%2050.00%20L2.81%2023.37M30.00%2050.00%20L7.24%2020.86M30.00%2050.00%20L9.17%2014.93M30.00%2050.00%20L13.93%2014.04M30.00%2050.00%20L16.92%208.97M30.00%2050.00%20L21.68%209.75M30.00%2050.00%20L25.54%205.89M30.00%2050.00%20L30.00%208.29M30.00%2050.00%20L34.46%205.89M30.00%2050.00%20L38.32%209.75M30.00%2050.00%20L43.08%208.97M30.00%2050.00%20L46.07%2014.04M30.00%2050.00%20L50.83%2014.93M30.00%2050.00%20L52.76%2020.86M30.00%2050.00%20L57.19%2023.37M18.58%2039.98%20L19.29%2038.85%20L20.06%2037.79%20L20.88%2036.82%20L21.76%2035.94%20L22.68%2035.14%20L23.65%2034.45%20L24.65%2033.85%20L25.68%2033.36%20L26.74%2032.97%20L27.82%2032.69%20L28.91%2032.53%20L30.00%2032.47%20L31.09%2032.53%20L32.18%2032.69%20L33.26%2032.97%20L34.32%2033.36%20L35.35%2033.85%20L36.35%2034.45%20L37.32%2035.14%20L38.24%2035.94%20L39.12%2036.82%20L39.94%2037.79%20L40.71%2038.85%20L41.42%2039.98%27%20stroke%3D%27%23c3953f%27%20stroke-width%3D%271.1%27/%3E%3Cpath%20d%3D%27M30%2051.8L34.2%2056L30%2060.2L25.8%2056Z%27%20stroke%3D%27%23c3953f%27%20stroke-width%3D%271.1%27/%3E%3Cpath%20d%3D%27M30%2054.4L31.6%2056L30%2057.6L28.4%2056Z%27%20fill%3D%27%23b8463f%27/%3E%3Cpath%20d%3D%27M30%20-8.2L34.2%20-4L30%200.20000000000000018L25.8%20-4Z%27%20stroke%3D%27%23c3953f%27%20stroke-width%3D%271.1%27/%3E%3Cpath%20d%3D%27M30%20-5.6L31.6%20-4L30%20-2.4L28.4%20-4Z%27%20fill%3D%27%23b8463f%27/%3E%3C/g%3E%3C/svg%3E") var(--px, 0) var(--py, 0) / 46px 46px, #17332a; }
+.ink-oxblood .front { --base: #4a1a17; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2760%27%20height%3D%2760%27%20viewBox%3D%270%200%2060%2060%27%3E%3Cg%20fill%3D%27none%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M0%2030L0%20-26M0%2023.50Q-2.21%2020.79%20-4.92%2024.24M0%2023.50Q2.21%2020.79%204.92%2024.24M0%2018.50Q-3.58%2014.12%20-7.96%2019.69M0%2018.50Q3.58%2014.12%207.96%2019.69M0%2013.50Q-4.61%207.87%20-10.24%2015.04M0%2013.50Q4.61%207.87%2010.24%2015.04M0%208.50Q-5.23%202.11%20-11.62%2010.24M0%208.50Q5.23%202.11%2011.62%2010.24M0%203.50Q-5.39%20-3.09%20-11.99%205.30M0%203.50Q5.39%20-3.09%2011.99%205.30M0%20-1.50Q-5.09%20-7.72%20-11.31%200.20M0%20-1.50Q5.09%20-7.72%2011.31%200.20M0%20-6.50Q-4.34%20-11.80%20-9.63%20-5.05M0%20-6.50Q4.34%20-11.80%209.63%20-5.05M0%20-11.50Q-3.20%20-15.41%20-7.11%20-10.43M0%20-11.50Q3.20%20-15.41%207.11%20-10.43M0%20-16.50Q-1.72%20-18.61%20-3.83%20-15.93M0%20-16.50Q1.72%20-18.61%203.83%20-15.93M0%20-21.50Q-1.35%20-23.15%20-3.00%20-21.05M0%20-21.50Q1.35%20-23.15%203.00%20-21.05M0%2090L0%2034M0%2083.50Q-2.21%2080.79%20-4.92%2084.24M0%2083.50Q2.21%2080.79%204.92%2084.24M0%2078.50Q-3.58%2074.12%20-7.96%2079.69M0%2078.50Q3.58%2074.12%207.96%2079.69M0%2073.50Q-4.61%2067.87%20-10.24%2075.04M0%2073.50Q4.61%2067.87%2010.24%2075.04M0%2068.50Q-5.23%2062.11%20-11.62%2070.24M0%2068.50Q5.23%2062.11%2011.62%2070.24M0%2063.50Q-5.39%2056.91%20-11.99%2065.30M0%2063.50Q5.39%2056.91%2011.99%2065.30M0%2058.50Q-5.09%2052.28%20-11.31%2060.20M0%2058.50Q5.09%2052.28%2011.31%2060.20M0%2053.50Q-4.34%2048.20%20-9.63%2054.95M0%2053.50Q4.34%2048.20%209.63%2054.95M0%2048.50Q-3.20%2044.59%20-7.11%2049.57M0%2048.50Q3.20%2044.59%207.11%2049.57M0%2043.50Q-1.72%2041.39%20-3.83%2044.07M0%2043.50Q1.72%2041.39%203.83%2044.07M0%2038.50Q-1.35%2036.85%20-3.00%2038.95M0%2038.50Q1.35%2036.85%203.00%2038.95M60%2030L60%20-26M60%2023.50Q57.79%2020.79%2055.08%2024.24M60%2023.50Q62.21%2020.79%2064.92%2024.24M60%2018.50Q56.42%2014.12%2052.04%2019.69M60%2018.50Q63.58%2014.12%2067.96%2019.69M60%2013.50Q55.39%207.87%2049.76%2015.04M60%2013.50Q64.61%207.87%2070.24%2015.04M60%208.50Q54.77%202.11%2048.38%2010.24M60%208.50Q65.23%202.11%2071.62%2010.24M60%203.50Q54.61%20-3.09%2048.01%205.30M60%203.50Q65.39%20-3.09%2071.99%205.30M60%20-1.50Q54.91%20-7.72%2048.69%200.20M60%20-1.50Q65.09%20-7.72%2071.31%200.20M60%20-6.50Q55.66%20-11.80%2050.37%20-5.05M60%20-6.50Q64.34%20-11.80%2069.63%20-5.05M60%20-11.50Q56.80%20-15.41%2052.89%20-10.43M60%20-11.50Q63.20%20-15.41%2067.11%20-10.43M60%20-16.50Q58.28%20-18.61%2056.17%20-15.93M60%20-16.50Q61.72%20-18.61%2063.83%20-15.93M60%20-21.50Q58.65%20-23.15%2057.00%20-21.05M60%20-21.50Q61.35%20-23.15%2063.00%20-21.05M60%2090L60%2034M60%2083.50Q57.79%2080.79%2055.08%2084.24M60%2083.50Q62.21%2080.79%2064.92%2084.24M60%2078.50Q56.42%2074.12%2052.04%2079.69M60%2078.50Q63.58%2074.12%2067.96%2079.69M60%2073.50Q55.39%2067.87%2049.76%2075.04M60%2073.50Q64.61%2067.87%2070.24%2075.04M60%2068.50Q54.77%2062.11%2048.38%2070.24M60%2068.50Q65.23%2062.11%2071.62%2070.24M60%2063.50Q54.61%2056.91%2048.01%2065.30M60%2063.50Q65.39%2056.91%2071.99%2065.30M60%2058.50Q54.91%2052.28%2048.69%2060.20M60%2058.50Q65.09%2052.28%2071.31%2060.20M60%2053.50Q55.66%2048.20%2050.37%2054.95M60%2053.50Q64.34%2048.20%2069.63%2054.95M60%2048.50Q56.80%2044.59%2052.89%2049.57M60%2048.50Q63.20%2044.59%2067.11%2049.57M60%2043.50Q58.28%2041.39%2056.17%2044.07M60%2043.50Q61.72%2041.39%2063.83%2044.07M60%2038.50Q58.65%2036.85%2057.00%2038.95M60%2038.50Q61.35%2036.85%2063.00%2038.95%27%20stroke%3D%27%238fbfa4%27%20stroke-width%3D%271.1%27/%3E%3Cpath%20d%3D%27M2.81%2023.37%20L7.24%2020.86%20L9.17%2014.93%20L13.93%2014.04%20L16.92%208.97%20L21.68%209.75%20L25.54%205.89%20L30.00%208.29%20L34.46%205.89%20L38.32%209.75%20L43.08%208.97%20L46.07%2014.04%20L50.83%2014.93%20L52.76%2020.86%20L57.19%2023.37%20L30.00%2050.00%20ZM30.00%2050.00%20L2.81%2023.37M30.00%2050.00%20L7.24%2020.86M30.00%2050.00%20L9.17%2014.93M30.00%2050.00%20L13.93%2014.04M30.00%2050.00%20L16.92%208.97M30.00%2050.00%20L21.68%209.75M30.00%2050.00%20L25.54%205.89M30.00%2050.00%20L30.00%208.29M30.00%2050.00%20L34.46%205.89M30.00%2050.00%20L38.32%209.75M30.00%2050.00%20L43.08%208.97M30.00%2050.00%20L46.07%2014.04M30.00%2050.00%20L50.83%2014.93M30.00%2050.00%20L52.76%2020.86M30.00%2050.00%20L57.19%2023.37M18.58%2039.98%20L19.29%2038.85%20L20.06%2037.79%20L20.88%2036.82%20L21.76%2035.94%20L22.68%2035.14%20L23.65%2034.45%20L24.65%2033.85%20L25.68%2033.36%20L26.74%2032.97%20L27.82%2032.69%20L28.91%2032.53%20L30.00%2032.47%20L31.09%2032.53%20L32.18%2032.69%20L33.26%2032.97%20L34.32%2033.36%20L35.35%2033.85%20L36.35%2034.45%20L37.32%2035.14%20L38.24%2035.94%20L39.12%2036.82%20L39.94%2037.79%20L40.71%2038.85%20L41.42%2039.98%27%20stroke%3D%27%23c3953f%27%20stroke-width%3D%271.1%27/%3E%3Cpath%20d%3D%27M30%2051.8L34.2%2056L30%2060.2L25.8%2056Z%27%20stroke%3D%27%23c3953f%27%20stroke-width%3D%271.1%27/%3E%3Cpath%20d%3D%27M30%2054.4L31.6%2056L30%2057.6L28.4%2056Z%27%20fill%3D%27%23ecdfc4%27/%3E%3Cpath%20d%3D%27M30%20-8.2L34.2%20-4L30%200.20000000000000018L25.8%20-4Z%27%20stroke%3D%27%23c3953f%27%20stroke-width%3D%271.1%27/%3E%3Cpath%20d%3D%27M30%20-5.6L31.6%20-4L30%20-2.4L28.4%20-4Z%27%20fill%3D%27%23ecdfc4%27/%3E%3C/g%3E%3C/svg%3E") var(--px, 0) var(--py, 0) / 46px 46px, #4a1a17; }
+.ink-midnight .front { --base: #18213a; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2760%27%20height%3D%2760%27%20viewBox%3D%270%200%2060%2060%27%3E%3Cg%20fill%3D%27none%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M0%2030L0%20-26M0%2023.50Q-2.21%2020.79%20-4.92%2024.24M0%2023.50Q2.21%2020.79%204.92%2024.24M0%2018.50Q-3.58%2014.12%20-7.96%2019.69M0%2018.50Q3.58%2014.12%207.96%2019.69M0%2013.50Q-4.61%207.87%20-10.24%2015.04M0%2013.50Q4.61%207.87%2010.24%2015.04M0%208.50Q-5.23%202.11%20-11.62%2010.24M0%208.50Q5.23%202.11%2011.62%2010.24M0%203.50Q-5.39%20-3.09%20-11.99%205.30M0%203.50Q5.39%20-3.09%2011.99%205.30M0%20-1.50Q-5.09%20-7.72%20-11.31%200.20M0%20-1.50Q5.09%20-7.72%2011.31%200.20M0%20-6.50Q-4.34%20-11.80%20-9.63%20-5.05M0%20-6.50Q4.34%20-11.80%209.63%20-5.05M0%20-11.50Q-3.20%20-15.41%20-7.11%20-10.43M0%20-11.50Q3.20%20-15.41%207.11%20-10.43M0%20-16.50Q-1.72%20-18.61%20-3.83%20-15.93M0%20-16.50Q1.72%20-18.61%203.83%20-15.93M0%20-21.50Q-1.35%20-23.15%20-3.00%20-21.05M0%20-21.50Q1.35%20-23.15%203.00%20-21.05M0%2090L0%2034M0%2083.50Q-2.21%2080.79%20-4.92%2084.24M0%2083.50Q2.21%2080.79%204.92%2084.24M0%2078.50Q-3.58%2074.12%20-7.96%2079.69M0%2078.50Q3.58%2074.12%207.96%2079.69M0%2073.50Q-4.61%2067.87%20-10.24%2075.04M0%2073.50Q4.61%2067.87%2010.24%2075.04M0%2068.50Q-5.23%2062.11%20-11.62%2070.24M0%2068.50Q5.23%2062.11%2011.62%2070.24M0%2063.50Q-5.39%2056.91%20-11.99%2065.30M0%2063.50Q5.39%2056.91%2011.99%2065.30M0%2058.50Q-5.09%2052.28%20-11.31%2060.20M0%2058.50Q5.09%2052.28%2011.31%2060.20M0%2053.50Q-4.34%2048.20%20-9.63%2054.95M0%2053.50Q4.34%2048.20%209.63%2054.95M0%2048.50Q-3.20%2044.59%20-7.11%2049.57M0%2048.50Q3.20%2044.59%207.11%2049.57M0%2043.50Q-1.72%2041.39%20-3.83%2044.07M0%2043.50Q1.72%2041.39%203.83%2044.07M0%2038.50Q-1.35%2036.85%20-3.00%2038.95M0%2038.50Q1.35%2036.85%203.00%2038.95M60%2030L60%20-26M60%2023.50Q57.79%2020.79%2055.08%2024.24M60%2023.50Q62.21%2020.79%2064.92%2024.24M60%2018.50Q56.42%2014.12%2052.04%2019.69M60%2018.50Q63.58%2014.12%2067.96%2019.69M60%2013.50Q55.39%207.87%2049.76%2015.04M60%2013.50Q64.61%207.87%2070.24%2015.04M60%208.50Q54.77%202.11%2048.38%2010.24M60%208.50Q65.23%202.11%2071.62%2010.24M60%203.50Q54.61%20-3.09%2048.01%205.30M60%203.50Q65.39%20-3.09%2071.99%205.30M60%20-1.50Q54.91%20-7.72%2048.69%200.20M60%20-1.50Q65.09%20-7.72%2071.31%200.20M60%20-6.50Q55.66%20-11.80%2050.37%20-5.05M60%20-6.50Q64.34%20-11.80%2069.63%20-5.05M60%20-11.50Q56.80%20-15.41%2052.89%20-10.43M60%20-11.50Q63.20%20-15.41%2067.11%20-10.43M60%20-16.50Q58.28%20-18.61%2056.17%20-15.93M60%20-16.50Q61.72%20-18.61%2063.83%20-15.93M60%20-21.50Q58.65%20-23.15%2057.00%20-21.05M60%20-21.50Q61.35%20-23.15%2063.00%20-21.05M60%2090L60%2034M60%2083.50Q57.79%2080.79%2055.08%2084.24M60%2083.50Q62.21%2080.79%2064.92%2084.24M60%2078.50Q56.42%2074.12%2052.04%2079.69M60%2078.50Q63.58%2074.12%2067.96%2079.69M60%2073.50Q55.39%2067.87%2049.76%2075.04M60%2073.50Q64.61%2067.87%2070.24%2075.04M60%2068.50Q54.77%2062.11%2048.38%2070.24M60%2068.50Q65.23%2062.11%2071.62%2070.24M60%2063.50Q54.61%2056.91%2048.01%2065.30M60%2063.50Q65.39%2056.91%2071.99%2065.30M60%2058.50Q54.91%2052.28%2048.69%2060.20M60%2058.50Q65.09%2052.28%2071.31%2060.20M60%2053.50Q55.66%2048.20%2050.37%2054.95M60%2053.50Q64.34%2048.20%2069.63%2054.95M60%2048.50Q56.80%2044.59%2052.89%2049.57M60%2048.50Q63.20%2044.59%2067.11%2049.57M60%2043.50Q58.28%2041.39%2056.17%2044.07M60%2043.50Q61.72%2041.39%2063.83%2044.07M60%2038.50Q58.65%2036.85%2057.00%2038.95M60%2038.50Q61.35%2036.85%2063.00%2038.95%27%20stroke%3D%27%238fbfa4%27%20stroke-width%3D%271.1%27/%3E%3Cpath%20d%3D%27M2.81%2023.37%20L7.24%2020.86%20L9.17%2014.93%20L13.93%2014.04%20L16.92%208.97%20L21.68%209.75%20L25.54%205.89%20L30.00%208.29%20L34.46%205.89%20L38.32%209.75%20L43.08%208.97%20L46.07%2014.04%20L50.83%2014.93%20L52.76%2020.86%20L57.19%2023.37%20L30.00%2050.00%20ZM30.00%2050.00%20L2.81%2023.37M30.00%2050.00%20L7.24%2020.86M30.00%2050.00%20L9.17%2014.93M30.00%2050.00%20L13.93%2014.04M30.00%2050.00%20L16.92%208.97M30.00%2050.00%20L21.68%209.75M30.00%2050.00%20L25.54%205.89M30.00%2050.00%20L30.00%208.29M30.00%2050.00%20L34.46%205.89M30.00%2050.00%20L38.32%209.75M30.00%2050.00%20L43.08%208.97M30.00%2050.00%20L46.07%2014.04M30.00%2050.00%20L50.83%2014.93M30.00%2050.00%20L52.76%2020.86M30.00%2050.00%20L57.19%2023.37M18.58%2039.98%20L19.29%2038.85%20L20.06%2037.79%20L20.88%2036.82%20L21.76%2035.94%20L22.68%2035.14%20L23.65%2034.45%20L24.65%2033.85%20L25.68%2033.36%20L26.74%2032.97%20L27.82%2032.69%20L28.91%2032.53%20L30.00%2032.47%20L31.09%2032.53%20L32.18%2032.69%20L33.26%2032.97%20L34.32%2033.36%20L35.35%2033.85%20L36.35%2034.45%20L37.32%2035.14%20L38.24%2035.94%20L39.12%2036.82%20L39.94%2037.79%20L40.71%2038.85%20L41.42%2039.98%27%20stroke%3D%27%23c3953f%27%20stroke-width%3D%271.1%27/%3E%3Cpath%20d%3D%27M30%2051.8L34.2%2056L30%2060.2L25.8%2056Z%27%20stroke%3D%27%23c3953f%27%20stroke-width%3D%271.1%27/%3E%3Cpath%20d%3D%27M30%2054.4L31.6%2056L30%2057.6L28.4%2056Z%27%20fill%3D%27%23b8463f%27/%3E%3Cpath%20d%3D%27M30%20-8.2L34.2%20-4L30%200.20000000000000018L25.8%20-4Z%27%20stroke%3D%27%23c3953f%27%20stroke-width%3D%271.1%27/%3E%3Cpath%20d%3D%27M30%20-5.6L31.6%20-4L30%20-2.4L28.4%20-4Z%27%20fill%3D%27%23b8463f%27/%3E%3C/g%3E%3C/svg%3E") var(--px, 0) var(--py, 0) / 46px 46px, #18213a; }
+.ink-umber .front { --base: #2e2117; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2760%27%20height%3D%2760%27%20viewBox%3D%270%200%2060%2060%27%3E%3Cg%20fill%3D%27none%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M0%2030L0%20-26M0%2023.50Q-2.21%2020.79%20-4.92%2024.24M0%2023.50Q2.21%2020.79%204.92%2024.24M0%2018.50Q-3.58%2014.12%20-7.96%2019.69M0%2018.50Q3.58%2014.12%207.96%2019.69M0%2013.50Q-4.61%207.87%20-10.24%2015.04M0%2013.50Q4.61%207.87%2010.24%2015.04M0%208.50Q-5.23%202.11%20-11.62%2010.24M0%208.50Q5.23%202.11%2011.62%2010.24M0%203.50Q-5.39%20-3.09%20-11.99%205.30M0%203.50Q5.39%20-3.09%2011.99%205.30M0%20-1.50Q-5.09%20-7.72%20-11.31%200.20M0%20-1.50Q5.09%20-7.72%2011.31%200.20M0%20-6.50Q-4.34%20-11.80%20-9.63%20-5.05M0%20-6.50Q4.34%20-11.80%209.63%20-5.05M0%20-11.50Q-3.20%20-15.41%20-7.11%20-10.43M0%20-11.50Q3.20%20-15.41%207.11%20-10.43M0%20-16.50Q-1.72%20-18.61%20-3.83%20-15.93M0%20-16.50Q1.72%20-18.61%203.83%20-15.93M0%20-21.50Q-1.35%20-23.15%20-3.00%20-21.05M0%20-21.50Q1.35%20-23.15%203.00%20-21.05M0%2090L0%2034M0%2083.50Q-2.21%2080.79%20-4.92%2084.24M0%2083.50Q2.21%2080.79%204.92%2084.24M0%2078.50Q-3.58%2074.12%20-7.96%2079.69M0%2078.50Q3.58%2074.12%207.96%2079.69M0%2073.50Q-4.61%2067.87%20-10.24%2075.04M0%2073.50Q4.61%2067.87%2010.24%2075.04M0%2068.50Q-5.23%2062.11%20-11.62%2070.24M0%2068.50Q5.23%2062.11%2011.62%2070.24M0%2063.50Q-5.39%2056.91%20-11.99%2065.30M0%2063.50Q5.39%2056.91%2011.99%2065.30M0%2058.50Q-5.09%2052.28%20-11.31%2060.20M0%2058.50Q5.09%2052.28%2011.31%2060.20M0%2053.50Q-4.34%2048.20%20-9.63%2054.95M0%2053.50Q4.34%2048.20%209.63%2054.95M0%2048.50Q-3.20%2044.59%20-7.11%2049.57M0%2048.50Q3.20%2044.59%207.11%2049.57M0%2043.50Q-1.72%2041.39%20-3.83%2044.07M0%2043.50Q1.72%2041.39%203.83%2044.07M0%2038.50Q-1.35%2036.85%20-3.00%2038.95M0%2038.50Q1.35%2036.85%203.00%2038.95M60%2030L60%20-26M60%2023.50Q57.79%2020.79%2055.08%2024.24M60%2023.50Q62.21%2020.79%2064.92%2024.24M60%2018.50Q56.42%2014.12%2052.04%2019.69M60%2018.50Q63.58%2014.12%2067.96%2019.69M60%2013.50Q55.39%207.87%2049.76%2015.04M60%2013.50Q64.61%207.87%2070.24%2015.04M60%208.50Q54.77%202.11%2048.38%2010.24M60%208.50Q65.23%202.11%2071.62%2010.24M60%203.50Q54.61%20-3.09%2048.01%205.30M60%203.50Q65.39%20-3.09%2071.99%205.30M60%20-1.50Q54.91%20-7.72%2048.69%200.20M60%20-1.50Q65.09%20-7.72%2071.31%200.20M60%20-6.50Q55.66%20-11.80%2050.37%20-5.05M60%20-6.50Q64.34%20-11.80%2069.63%20-5.05M60%20-11.50Q56.80%20-15.41%2052.89%20-10.43M60%20-11.50Q63.20%20-15.41%2067.11%20-10.43M60%20-16.50Q58.28%20-18.61%2056.17%20-15.93M60%20-16.50Q61.72%20-18.61%2063.83%20-15.93M60%20-21.50Q58.65%20-23.15%2057.00%20-21.05M60%20-21.50Q61.35%20-23.15%2063.00%20-21.05M60%2090L60%2034M60%2083.50Q57.79%2080.79%2055.08%2084.24M60%2083.50Q62.21%2080.79%2064.92%2084.24M60%2078.50Q56.42%2074.12%2052.04%2079.69M60%2078.50Q63.58%2074.12%2067.96%2079.69M60%2073.50Q55.39%2067.87%2049.76%2075.04M60%2073.50Q64.61%2067.87%2070.24%2075.04M60%2068.50Q54.77%2062.11%2048.38%2070.24M60%2068.50Q65.23%2062.11%2071.62%2070.24M60%2063.50Q54.61%2056.91%2048.01%2065.30M60%2063.50Q65.39%2056.91%2071.99%2065.30M60%2058.50Q54.91%2052.28%2048.69%2060.20M60%2058.50Q65.09%2052.28%2071.31%2060.20M60%2053.50Q55.66%2048.20%2050.37%2054.95M60%2053.50Q64.34%2048.20%2069.63%2054.95M60%2048.50Q56.80%2044.59%2052.89%2049.57M60%2048.50Q63.20%2044.59%2067.11%2049.57M60%2043.50Q58.28%2041.39%2056.17%2044.07M60%2043.50Q61.72%2041.39%2063.83%2044.07M60%2038.50Q58.65%2036.85%2057.00%2038.95M60%2038.50Q61.35%2036.85%2063.00%2038.95%27%20stroke%3D%27%238fbfa4%27%20stroke-width%3D%271.1%27/%3E%3Cpath%20d%3D%27M2.81%2023.37%20L7.24%2020.86%20L9.17%2014.93%20L13.93%2014.04%20L16.92%208.97%20L21.68%209.75%20L25.54%205.89%20L30.00%208.29%20L34.46%205.89%20L38.32%209.75%20L43.08%208.97%20L46.07%2014.04%20L50.83%2014.93%20L52.76%2020.86%20L57.19%2023.37%20L30.00%2050.00%20ZM30.00%2050.00%20L2.81%2023.37M30.00%2050.00%20L7.24%2020.86M30.00%2050.00%20L9.17%2014.93M30.00%2050.00%20L13.93%2014.04M30.00%2050.00%20L16.92%208.97M30.00%2050.00%20L21.68%209.75M30.00%2050.00%20L25.54%205.89M30.00%2050.00%20L30.00%208.29M30.00%2050.00%20L34.46%205.89M30.00%2050.00%20L38.32%209.75M30.00%2050.00%20L43.08%208.97M30.00%2050.00%20L46.07%2014.04M30.00%2050.00%20L50.83%2014.93M30.00%2050.00%20L52.76%2020.86M30.00%2050.00%20L57.19%2023.37M18.58%2039.98%20L19.29%2038.85%20L20.06%2037.79%20L20.88%2036.82%20L21.76%2035.94%20L22.68%2035.14%20L23.65%2034.45%20L24.65%2033.85%20L25.68%2033.36%20L26.74%2032.97%20L27.82%2032.69%20L28.91%2032.53%20L30.00%2032.47%20L31.09%2032.53%20L32.18%2032.69%20L33.26%2032.97%20L34.32%2033.36%20L35.35%2033.85%20L36.35%2034.45%20L37.32%2035.14%20L38.24%2035.94%20L39.12%2036.82%20L39.94%2037.79%20L40.71%2038.85%20L41.42%2039.98%27%20stroke%3D%27%23c3953f%27%20stroke-width%3D%271.1%27/%3E%3Cpath%20d%3D%27M30%2051.8L34.2%2056L30%2060.2L25.8%2056Z%27%20stroke%3D%27%23c3953f%27%20stroke-width%3D%271.1%27/%3E%3Cpath%20d%3D%27M30%2054.4L31.6%2056L30%2057.6L28.4%2056Z%27%20fill%3D%27%23b8463f%27/%3E%3Cpath%20d%3D%27M30%20-8.2L34.2%20-4L30%200.20000000000000018L25.8%20-4Z%27%20stroke%3D%27%23c3953f%27%20stroke-width%3D%271.1%27/%3E%3Cpath%20d%3D%27M30%20-5.6L31.6%20-4L30%20-2.4L28.4%20-4Z%27%20fill%3D%27%23b8463f%27/%3E%3C/g%3E%3C/svg%3E") var(--px, 0) var(--py, 0) / 46px 46px, #2e2117; }
+.pos-mid { align-items: center; justify-content: center; }
+.pos-tl { align-items: flex-start; justify-content: flex-start; }
+.pos-br { align-items: flex-end; justify-content: flex-end; }
+/* Door 25: red, holly in the corner, a big number. */
+.adoor.big .front { flex-direction: column; align-items: center; justify-content: center; }
+.adoor.big .front b { font-size: min(52px, 30cqmin); }
+.adoor.big .holly { width: min(48px, 28cqmin); height: auto; }
+.adoor.big .plaque { padding: 6px 12px 8px; }
+.adoor.big .front em { position: relative; font-family: var(--hand); font-style: normal; font-size: min(16px, 10cqmin); line-height: 1.2; white-space: nowrap; color: var(--mustard); margin-top: 3px; }
+.adoor .holly { color: var(--cream); margin-bottom: 2px; }
+.today-tag { position: absolute; z-index: 2; top: -7px; right: -6px; padding: 1px 8px 3px; background: var(--paper); color: var(--red);
+  font-family: var(--hand); font-size: 13px; line-height: 1.2; transform: rotate(5deg); box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.adoor.locked .front { filter: brightness(.86) saturate(.85); }
+.adoor.open { z-index: 2; }
+.adoor.open .front { transform: rotateY(-104deg); }
+@media (hover: hover) { .adoor.ready:hover .front { transform: rotateY(-12deg); } }
+.adoor.ready:focus-visible .front { transform: rotateY(-12deg); }
+.adoor:focus-visible { outline: 1.5px dashed var(--cream); outline-offset: 3px; }
+.adoor.shake { animation: shake .4s ease; }
+@keyframes shake { 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+
+/* The letter: a paper card over its own scrim, above the sheet. */
+.letter-scrim { position: absolute; inset: 0; z-index: 36; background: rgba(10,16,12,.75); opacity: 0; pointer-events: none; transition: opacity .3s; touch-action: none; }
+.letter-scrim.on { opacity: 1; pointer-events: auto; }
+.letter {
+  position: absolute; z-index: 37; top: 0; bottom: 0; left: 0; right: 0; margin: auto; width: calc(100% - 32px); max-width: 540px;
+  height: fit-content; max-height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 60px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 22px 22px 16px; border-radius: 3px 5px 3px 4px; background: var(--grain-soft), var(--paper); color: var(--paper-ink);
+  box-shadow: 0 30px 70px rgba(0,0,0,.55); visibility: hidden;
+}
+.letter.on { visibility: visible; animation: letter-in .35s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes letter-in { from { opacity: 0; transform: translateY(12px) rotate(-.6deg); } }
+.letter-x { position: absolute; top: 6px; right: 8px; width: 40px; height: 40px; font-family: var(--print); font-size: 24px; line-height: 1; color: var(--paper-ink); }
+.letter-x:focus-visible, .letter nav button:focus-visible { outline: 1.5px dashed var(--paper-ink); outline-offset: 2px; }
+.letter .l-date { font-family: var(--print); font-size: 15px; color: var(--red); }
+.letter .l-glyph { margin: 14px 0 4px; color: var(--paper-ink); }
+.letter .l-body { font-family: var(--hand); font-size: 20px; line-height: 1.45; margin-top: 6px; white-space: pre-line; }
+/* A photo day: a polaroid, a little crooked, held on with a strip of tape. */
+.letter .l-photo { position: relative; display: table; max-width: 100%; margin: 20px 4px 10px; padding: 9px 9px 11px; background: #fffdf8; box-shadow: 0 6px 16px rgba(0,0,0,.22); transform: rotate(-1.5deg); }
+.letter .l-photo::before { content: ''; position: absolute; top: -10px; left: 50%; width: 80px; height: 20px; margin-left: -40px; background: rgba(236,223,196,.75); transform: rotate(2deg); }
+.letter .l-photo img { display: block; max-width: 100%; max-height: 42vh; height: auto; }
+.letter .l-photo figcaption { font-family: var(--hand); font-size: 17px; line-height: 1.2; margin-top: 7px; }
+.letter .l-photo figcaption:empty { display: none; }
+/* A place: the name in handwriting, opening the map. */
+.letter .l-place { font-family: var(--hand); font-size: 17px; color: var(--green); margin-top: 8px; }
+.letter .l-place a { color: inherit; text-underline-offset: 3px; }
+/* Door 25's button to the Christmas letter: red, in print, like a wax seal on the paper. */
+.letter .l-open { display: block; margin: 18px 0 2px; min-height: 44px; padding: 0 20px; border-radius: 3px 5px 3px 4px; background: var(--red); color: var(--cream);
+  font-family: var(--print); font-size: 16px; box-shadow: 0 2px 5px rgba(0,0,0,.25); }
+.letter .l-open:focus-visible { outline: 1.5px dashed var(--paper-ink); outline-offset: 3px; }
+/* The Christmas letter: a longer sheet of the same paper, above the day's letter, scrolling inside itself. */
+.xmas-scrim { z-index: 39; }
+.letter.xmas-letter { z-index: 40; padding: 26px 24px 20px; }
+.xmas-letter .x-body { margin-top: 12px; font-family: var(--hand); font-size: 19px; line-height: 1.5; }
+.xmas-letter .x-body p + p { margin-top: 14px; }
+.xmas-letter .x-body p:first-child { font-size: 22px; }
+.letter [hidden] { display: none; }
+.letter .l-sign { font-family: var(--hand); font-size: 19px; color: var(--red); margin-top: 16px; }
+.letter nav { display: flex; justify-content: space-between; margin-top: 18px; padding-top: 12px; border-top: 1px dashed rgba(46,36,32,.25); }
+.letter nav button { font-family: var(--print); font-size: 14px; color: var(--paper-ink); padding: 8px 2px; min-height: 40px; }
+.letter nav button[hidden] { display: block; visibility: hidden; }
+
+/* Toasts: a cream paper slip, a little crooked, for a couple of seconds. */
+.cal-toast { position: absolute; z-index: 38; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 30px); padding: 8px 16px 10px;
+  background: var(--grain-soft), var(--paper); color: var(--paper-ink); font-family: var(--hand); font-size: 17px; white-space: nowrap;
+  border-radius: 2px 4px 3px 2px; box-shadow: 0 6px 18px rgba(0,0,0,.45); transform: translateX(-50%) rotate(-1deg); opacity: 0; pointer-events: none; transition: opacity .25s; }
+.cal-toast.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .adoor .front { transition: none; }
+  .adoor.shake, .letter.on { animation: none; }
+}
+
+/* On its own page the calendar fills the screen. */
+#adventSheet { position: absolute; inset: 0; height: 100%; max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 10px) 20px calc(env(safe-area-inset-bottom) + 12px); }
+#adventSheet .grab { display: none; }
+.back { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top)); right: 20px; min-height: 44px; padding-top: 9px; font-family: 'Kalam', cursive; font-size: 15px; line-height: 1.3; color: #ecdfc4; }
+</style>
+</head>
+<body>
+<div id="app">
+<a class="back" href="index.html">back to the weather</a>
+<section class="sheet cal" id="adventSheet" aria-label="Fwea's advent calendar">
+  <div class="grab"></div>
+  <header class="cal-head">
+    <span class="cal-for">for Fwea</span>
+    <div class="cal-title">An Advent Calendar</div>
+    <p class="cal-status" id="adventStatus" aria-live="polite"></p>
+  </header>
+  <div class="board">
+    <svg class="lights" id="lights" viewBox="0 0 360 30" aria-hidden="true"></svg>
+    <div class="doors"><div class="doors-grid" id="board"></div></div>
+  </div>
+  <div class="cal-foot"><button class="cal-note" id="bookBtn" aria-haspopup="dialog">guess where this design is from</button><p class="cal-sign">x Jeremy</p></div>
+</section>
+
+<div class="letter-scrim" id="letterScrim"></div>
+<article class="letter cal" id="letter" role="dialog" aria-modal="true" aria-labelledby="letterDate">
+  <button class="letter-x" id="letterX" aria-label="Close">×</button>
+  <span class="l-date" id="letterDate"></span>
+  <div class="l-glyph" id="letterGlyph"></div>
+  <figure class="l-photo" id="letterPhoto" hidden><img id="letterImg" alt=""><figcaption id="letterCaption"></figcaption></figure>
+  <p class="l-body" id="letterBody"></p>
+  <p class="l-place" id="letterPlace" hidden></p>
+  <button class="l-open" id="letterOpen" hidden>Open Christmas Letter</button>
+  <p class="l-sign">love, Jeremy x</p>
+  <nav><button id="letterPrev"></button><button id="letterNext"></button></nav>
+</article>
+<div class="letter-scrim xmas-scrim" id="xmasScrim"></div>
+<article class="letter xmas-letter cal" id="xmasLetter" role="dialog" aria-modal="true" aria-label="Christmas letter">
+  <button class="letter-x" id="xmasX" aria-label="Close">×</button>
+  <span class="l-date">Christmas Day</span>
+  <div class="x-body" id="xmasBody"></div>
+  <p class="l-sign">love, Jeremy x</p>
+</article>
+<div class="book-view cal" id="bookView" role="dialog" aria-modal="true" aria-label="The book" tabindex="-1">
+  <figure class="book-photo"><img id="bookImg" alt="Her copy of One Hundred Years of Solitude, fans and fronds on the cover"></figure>
+</div>
+<div class="cal-toast cal" id="calToast" role="status" aria-live="polite"></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const KEEPSAKE_DAY = new Date(2026, 11, 25);
+function adventDay(now) { return now.getDate(); }
+const CHRISTMAS = { month: 12, day: 25 };
+const ADVENT_SEALED = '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';
+function unseal(sealed) {
+  const key = 'fwea-advent';
+  const bytes = Uint8Array.from(atob(sealed), (c, i) => c.charCodeAt(0) ^ key.charCodeAt(i % key.length));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+const ADVENT = unseal(ADVENT_SEALED);
+
+const ICONS = {
+  santahat: '<path d="M3.5 16.5h15v3.5h-15z"/><path d="M5 16.5C6.5 10.5 9.8 6.5 14.3 6.5c2.6 0 4.4 1.7 4.9 4.6M16.8 16.5c-.3-2.4.3-4.3 1.6-5.4"/><circle cx="19.4" cy="12.6" r="1.6"/>',
+};
+function iconSVG(key, size = 20, set = ICONS) {
+  return `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${set[key] || ''}</svg>`;
+}
+
+const ADVENT_ICONS = {
+  tree: '<path d="M12 3 7 9.5h2.8L5 16h14l-4.8-6.5H17z"/><path d="M12 16v4.5M9.5 20.5h5"/>',
+  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+  bauble: '<circle cx="12" cy="14" r="6.5"/><path d="M10.2 5.5h3.6v2.2h-3.6zM12 5.5c0-1.6 1.6-2.3 2.4-1.2"/><path d="M5.9 12.6c3.8 1.4 8.4 1.4 12.2 0"/>',
+  gift: '<rect x="4" y="9" width="16" height="4" rx="1"/><path d="M5.5 13v7h13v-7M12 9v11"/><path d="M12 9c-2 0-4.5-1-4-3s3.5-.5 4 3c.5-3.5 3.5-5 4-3s-2 3-4 3"/>',
+  candy: '<path d="M10 21V8.5a3.5 3.5 0 0 1 7 0V10"/><path d="M8.6 12.6l2.8-1.4M8.6 16.6l2.8-1.4M12.6 5.4l1.6 1.8"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10.2 21a2 2 0 0 0 3.6 0M12 3.5V5"/>',
+  stocking: '<path d="M7.5 3h8v3.5h-8z"/><path d="M8.5 6.5V13l-3.2 3.1a2.6 2.6 0 0 0 3.6 3.8L14.5 15V6.5"/>',
+  snowflake: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.8 4.6 12 6.6l2.2-2M9.8 19.4 12 17.4l2.2 2"/>',
+  candle: '<path d="M9 10h6v11H9zM12 10V8M6 21h12"/><path d="M12 3c1.5 1.6 1.8 3.3 0 4.4-1.8-1.1-1.5-2.8 0-4.4z"/>',
+  wreath: '<circle cx="12" cy="11.5" r="7"/><circle cx="12" cy="11.5" r="3.5"/><path d="M12 18.5l-2.5 3M12 18.5l2.5 3"/>',
+  cracker: '<path d="M8 9h8v6H8z"/><path d="M8 9 4 7v10l4-2M16 9l4-2v10l-4-2"/>',
+  pudding: '<path d="M4.5 17a7.5 7.5 0 0 1 15 0zM3 20h18"/><path d="M6.4 12.6c1.5 1 2.5-.5 3.6.5s2 1.5 3 0 2.5-1 4.4.3M12 9.5V8M10.5 7c.5-1 2.5-1 3 0"/>',
+  thong: '<path d="M12 3c3 0 4.5 2.5 4.5 7S15 21 12 21s-4.5-6-4.5-11S9 3 12 3z"/><path d="M8 11.5 12 7l4 4.5"/>',
+  santahat: ICONS.santahat,
+  // The pictures for the real days, one per idea in Jeremy's notes.
+  ticket: '<path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M15 7.5v1.5M15 11.2v1.6M15 15v1.5"/>',
+  hourglass: '<path d="M6.5 3h11M6.5 21h11"/><path d="M8 3c0 4.5 7.5 5.5 7.5 9S8 16.5 8 21M16 3c0 4.5-7.5 5.5-7.5 9S16 16.5 16 21"/>',
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.6 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
+  teacup: '<path d="M4 10h12v3.5a6 6 0 0 1-12 0z"/><path d="M16 11.5h1.4a2.5 2.5 0 0 1 0 5H15.2"/><path d="M8 3.5c-.8 1.2.8 2 0 3.3M12 3.5c-.8 1.2.8 2 0 3.3"/><path d="M3.5 21.5h13"/>',
+  rings: '<circle cx="9" cy="14.5" r="5"/><circle cx="15" cy="14.5" r="5"/><path d="M13.3 6.5 15 4l1.7 2.5L15 8z"/>',
+  face: '<circle cx="12" cy="12" r="9"/><path d="M8.2 9.5h.01"/><circle cx="15.5" cy="9.8" r="1.6"/><path d="M7.8 14.2c2.6 2 5.8 2 8.4 0"/><path d="M11 15.6v1.9a1.5 1.5 0 0 0 3 0v-2.1"/>',
+  cake: '<path d="M3.5 21h17M5 21v-7.5h14V21"/><path d="M5 17.3c1.6 1 3.1 1 4.7 0s3.1-1 4.6 0 3.1 1 4.7 0"/><path d="M12 13.5V10.5M12 8.3c-.9-.8-.9-2 0-3.3.9 1.3.9 2.5 0 3.3z"/>',
+  laptop: '<rect x="5" y="4.5" width="14" height="10" rx="1"/><path d="M2.5 19h19l-2-4.5h-15z"/>',
+  music: '<path d="M9 18V6.5l10-2.5v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path d="M9 10l10-2.5"/>',
+  belt: '<path d="M2.5 9.5h19v4h-19z"/><path d="M10 9h4v5h-4z"/><path d="M10.5 14 8.5 21M13.5 14l2 7"/>',
+  clover: '<path d="M12 12C9 11 7 9 8 7s3.3-1.6 4 .3c.7-1.9 3-2.3 4-.3s-1 4-4 5z"/><path d="M12 12c-1 3-3 5-5 4s-1.6-3.3.3-4M12 12c1 3 3 5 5 4s1.6-3.3-.3-4"/><path d="M12 12c0 3.5 1 6.5 3.5 9"/>',
+  pray: '<path d="M11.5 4.5 9.6 10l-1.2 5.3-2.6 3 3.4 2.4 2.3-2.6.5-6.8z"/><path d="M12.5 4.5l1.9 5.5 1.2 5.3 2.6 3-3.4 2.4-2.3-2.6-.5-6.8z"/>',
+  speech: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 8h7M8.5 11.5h4.5"/>',
+  ring: '<circle cx="12" cy="15" r="6"/><path d="M9.5 6.2 12 3l2.5 3.2L12 9z"/>',
+  people: '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 20c.4-3.8 2.8-6 5.5-6s5 2.2 5.5 6M10.5 20c.4-3.8 2.8-6 5.5-6s5 2.2 5.5 6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>',
+  coconut: '<path d="M3.5 12.5h17a8.5 8.5 0 0 1-17 0z"/><path d="M14.5 12.5 17.5 3.5h2.5"/><path d="M8 17h.01M11 18.5h.01"/>',
+  trumpet: '<path d="M2.5 10v4M2.5 12h10.5l7.5 4.5v-9L13 12"/><path d="M6.5 12v4.5h5M8 12V9.5M10.5 12V9.5"/>',
+  lamp: '<path d="M8 3h8l3.5 8.5h-15z"/><path d="M12 11.5V19M8 21h8M15.5 14.5v2.5"/>',
+  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2"/><path d="M10.5 18.5h3"/><circle cx="12" cy="9.3" r="2.2"/><path d="M8.8 14.6c.7-1.5 1.9-2.3 3.2-2.3s2.5.8 3.2 2.3"/>',
+  guitar: '<path d="M13.2 10.8 20 4M18.3 2.3l3.4 3.4"/><path d="M11.4 9.6c-1.4-1.4-3.7-1.2-4.6.5-.5 1-1.7 1.3-2.9 1.7-1.9.7-2.2 3.7.2 6.1s5.4 2.1 6.1.2c.4-1.2.7-2.4 1.7-2.9 1.7-.9 1.9-3.2.5-4.6z"/><circle cx="8.6" cy="14.4" r="1.3"/><path d="M5.5 16.2l2.4 2.4"/>',
+  plane: '<path d="M21 3.5 3 10.5l6.8 2.6L12.5 20.5z"/><path d="M9.8 13.1 21 3.5"/>',
+  cross: '<path d="M12 3v18M6.5 8.5h11"/>',
+};
+// Shuffled like a printed calendar. With these sizes it packs into four columns (nine rows) or six (six rows) with
+// no gaps: 36 cells either way. Change the order or the sizes and check the packing again.
+const ADVENT_ORDER = [7, 15, 2, 22, 11, 19, 4, 13, 24, 9, 25, 17, 1, 20, 6, 10, 18, 3, 14, 23, 8, 21, 5, 12, 16];
+const ADVENT_SIZE = { 3: 'wide', 6: 'wide', 11: 'wide', 14: 'wide', 19: 'wide', 23: 'wide', 9: 'tall', 17: 'tall', 25: 'big' };
+// Each door's colour, number corner and tilt, fixed by its day so the board looks hand-placed but never moves.
+const seeded = (d, k) => { const x = Math.sin(d * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+const DOOR_LOOK = (() => {
+  const inks = ['spruce', 'oxblood', 'midnight', 'umber'], out = {};
+  let prev = null;
+  for (const d of ADVENT_ORDER) {
+    let ink = d === CHRISTMAS.day ? 'oxblood' : inks[Math.floor(seeded(d, 1) * 4)];
+    // Never the same colour as the door before it.
+    if (ink === prev && d !== CHRISTMAS.day) ink = inks[(inks.indexOf(ink) + 1) % 4];
+    prev = ink;
+    out[d] = { ink, pos: ['mid', 'tl', 'br'][Math.floor(seeded(d, 2) * 3)], tilt: (seeded(d, 3) * 8 - 4).toFixed(1),
+      px: Math.round(seeded(d, 4) * 46), py: Math.round(seeded(d, 5) * 46) };
+  }
+  return out;
+})();
+const HOLLY = '<svg class="holly" width="48" height="33" viewBox="0 0 44 30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+  + '<path d="M21 14c-2-1.2-3.4-.4-4.4.6-.6-1.6-2.2-2-3.6-1.4-.2-1.6-1.6-2.6-3.2-2.2.4 1.6-.4 3-1.8 3.6 1.4.8 1.8 2.4 1.2 3.8 1.6-.4 3 .4 3.4 1.8 1-1.2 2.6-1.4 3.8-.6.2-1.8 1.8-3.2 4.6-5.6z"/><path d="M20 14.6 9.5 12.2"/>'
+  + '<path d="M23 14c2-1.2 3.4-.4 4.4.6.6-1.6 2.2-2 3.6-1.4.2-1.6 1.6-2.6 3.2-2.2-.4 1.6.4 3 1.8 3.6-1.4.8-1.8 2.4-1.2 3.8-1.6-.4-3 .4-3.4 1.8-1-1.2-2.6-1.4-3.8-.6-.2-1.8-1.8-3.2-4.6-5.6z"/><path d="M24 14.6 34.5 12.2"/>'
+  + '<circle cx="19.6" cy="11.4" r="2.5" fill="#c3953f" stroke="none"/><circle cx="24.4" cy="11.4" r="2.5" fill="#c3953f" stroke="none"/><circle cx="22" cy="7.6" r="2.5" fill="#c3953f" stroke="none"/></svg>';
+
+const DATE_LABEL = d => `${d} December`;
+const SHORT_LABEL = d => `${d} Dec`;
+// Which doors she has reopened here. The old app keeps its own list, untouched.
+function openedDoors() { try { return new Set(JSON.parse(localStorage.getItem('fw27.advent2026')) || []); } catch (e) { return new Set(); } }
+function markOpened(d) { try { localStorage.setItem('fw27.advent2026', JSON.stringify([...openedDoors().add(d)])); } catch (e) {} }
+function renderAdvent() {
+  const today = adventDay(KEEPSAKE_DAY), opened = openedDoors();
+  $('adventStatus').textContent = 'Merry Christmas.';
+  $('board').innerHTML = ADVENT_ORDER.map(d => {
+    const look = DOOR_LOOK[d], big = d === CHRISTMAS.day, { icon, photo } = ADVENT[d - 1];
+    const state = d > today ? 'locked' : opened.has(d) ? 'open' : 'ready';
+    const said = state === 'locked' ? 'not yet' : state === 'open' ? 'opened' : 'ready to open';
+    return `<button class="adoor ${ADVENT_SIZE[d] || ''} ${state} ink-${look.ink}" style="--px:${look.px}px;--py:${look.py}px" data-d="${d}" aria-label="${DATE_LABEL(d)}, ${said}">
+      <span class="inside">${state === 'locked' ? ''
+        // Locked doors have nothing behind them yet, so nothing can be peeked at or loaded early.
+        : photo ? `<img src="${photo}" alt="" loading="lazy" onerror="this.remove()">`
+        : iconSVG(icon, big ? 56 : 32, ADVENT_ICONS)}</span>
+      <span class="front ${big ? '' : 'pos-' + look.pos}"><span class="plaque" style="transform:rotate(${look.tilt}deg)">${big ? HOLLY : ''}<b>${d}</b>${big ? '<em>Christmas Day</em>' : ''}</span></span>
+    </button>`;
+  }).join('');
+  fitBoard();
+}
+// The calendar fits one screen: measure the space the board has and pick four columns or six, whichever
+// makes the doors closest to square, then size the rows to fill the height exactly.
+const DOOR_CELLS = 36, DOOR_GAP = 7;
+function fitBoard() {
+  const box = $('board').parentElement, W = box.clientWidth, H = box.clientHeight;
+  if (!W || !H) return;
+  let best = null;
+  for (const cols of [4, 6]) {
+    const rows = DOOR_CELLS / cols;
+    const cw = (W - DOOR_GAP * (cols - 1)) / cols, rh = (H - DOOR_GAP * (rows - 1)) / rows;
+    const off = Math.abs(Math.log(cw / rh));
+    if (!best || off < best.off) best = { cols, rh, off };
+  }
+  $('board').style.setProperty('--cols', best.cols);
+  $('board').style.setProperty('--row', Math.floor(best.rh) + 'px');
+}
+addEventListener('resize', () => { fitBoard(); });
+
+// Fairy lights: five swags of wire along the top of the board, three bulbs hanging from each.
+(function hangLights() {
+  const inks = ['#ecdfc4', '#93302c', '#c3953f'];
+  const sag = (x0, t) => [x0 + 72 * t, (1 - t) ** 2 * 2 + 2 * (1 - t) * t * 20 + t * t * 2];
+  let wire = '', bulbs = '', k = 0;
+  for (let x0 = 0; x0 < 360; x0 += 72) {
+    wire += `M${x0} 2Q${x0 + 36} 20 ${x0 + 72} 2`;
+    [0.25, 0.5, 0.75].forEach(t => {
+      const [x, y] = sag(x0, t);
+      bulbs += `<rect x="${(x - 1.5).toFixed(1)}" y="${(y + 0.4).toFixed(1)}" width="3" height="2.4" rx=".5" fill="rgba(236,223,196,.45)"/>`
+        + `<ellipse cx="${x.toFixed(1)}" cy="${(y + 6.4).toFixed(1)}" rx="2.7" ry="3.8" fill="${inks[k++ % inks.length]}"/>`;
+    });
+  }
+  $('lights').innerHTML = `<path d="${wire}" fill="none" stroke="rgba(236,223,196,.3)" stroke-width="1"/>${bulbs}`;
+})();
+
+let toastTimer;
+function calToast(text) {
+  clearTimeout(toastTimer);
+  $('calToast').textContent = text;
+  $('calToast').classList.add('on');
+  toastTimer = setTimeout(() => $('calToast').classList.remove('on'), 2200);
+}
+
+// The letter for one day. Arrows and the nav buttons only move between days already unlocked,
+// and moving onto a door that hasn't been opened opens it.
+let letterDay = null;
+function openLetter(d) {
+  const today = adventDay(KEEPSAKE_DAY);
+  if (!openedDoors().has(d)) { markOpened(d); renderAdvent(); }
+  letterDay = d;
+  const day = ADVENT[d - 1], icon = day.icon;
+  $('letterDate').textContent = d === CHRISTMAS.day ? 'Christmas Day' : DATE_LABEL(d);
+  // A photo takes the glyph's place, as a polaroid with its caption.
+  $('letterGlyph').hidden = !!day.photo;
+  $('letterGlyph').innerHTML = day.photo ? '' : iconSVG(icon, 40, ADVENT_ICONS);
+  $('letterPhoto').hidden = !day.photo;
+  if (day.photo) $('letterImg').src = day.photo;
+  $('letterCaption').textContent = day.caption || '';
+  $('letterBody').hidden = !day.note;
+  $('letterBody').textContent = day.note || '';
+  const place = (day.place || '').trim(), link = /^https?:\/\//i.test(day.placeLink || '') ? day.placeLink : place && 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place);
+  $('letterPlace').hidden = !place;
+  $('letterOpen').hidden = !day.letter;
+  $('letterPlace').replaceChildren(...(place ? [Object.assign(document.createElement('a'), { href: link, target: '_blank', rel: 'noopener', textContent: place })] : []));
+  $('letterPrev').hidden = d <= 1;
+  $('letterPrev').textContent = `← ${SHORT_LABEL(d - 1)}`;
+  $('letterNext').hidden = d >= today;
+  $('letterNext').textContent = `${SHORT_LABEL(d + 1)} →`;
+  const card = $('letter');
+  card.classList.remove('on');
+  void card.offsetWidth;
+  card.classList.add('on');
+  card.scrollTop = 0;
+  $('letterScrim').classList.add('on');
+  $('letterX').focus({ preventScroll: true });
+}
+function closeLetter(refocus = true) {
+  closeXmasLetter(false);
+  if (letterDay == null) return;
+  const d = letterDay;
+  letterDay = null;
+  $('letter').classList.remove('on');
+  $('letterScrim').classList.remove('on');
+  if (refocus) $('board').querySelector(`[data-d="${d}"]`)?.focus({ preventScroll: true });
+}
+// The Christmas letter behind door 25: Jeremy's words, verbatim, a paragraph at each blank line.
+function openXmasLetter() {
+  const text = ADVENT[letterDay - 1].letter || '';
+  $('xmasBody').replaceChildren(...text.split(/\n\s*\n/).map(t => Object.assign(document.createElement('p'), { textContent: t.trim() })));
+  const card = $('xmasLetter');
+  card.classList.remove('on');
+  void card.offsetWidth;
+  card.classList.add('on');
+  card.scrollTop = 0;
+  $('xmasScrim').classList.add('on');
+  $('xmasX').focus({ preventScroll: true });
+}
+const xmasOpen = () => $('xmasLetter').classList.contains('on');
+function closeXmasLetter(refocus = true) {
+  if (!xmasOpen()) return;
+  $('xmasLetter').classList.remove('on');
+  $('xmasScrim').classList.remove('on');
+  if (refocus) $('letterOpen').focus({ preventScroll: true });
+}
+$('letterOpen').addEventListener('click', openXmasLetter);
+$('xmasX').addEventListener('click', () => closeXmasLetter());
+$('xmasScrim').addEventListener('click', () => closeXmasLetter());
+function stepLetter(by) {
+  const n = letterDay + by;
+  if (n >= 1 && n <= adventDay(KEEPSAKE_DAY)) openLetter(n);
+}
+// The book the doors were drawn from. Loaded only when she taps the note.
+function openBook() {
+  if (!$('bookImg').src) $('bookImg').src = 'a221ccfd336d.jpg';
+  $('bookView').classList.add('on');
+  $('bookView').focus({ preventScroll: true });
+}
+function closeBook() {
+  if (!$('bookView').classList.contains('on')) return;
+  $('bookView').classList.remove('on');
+  $('bookBtn').focus({ preventScroll: true });
+}
+$('bookBtn').addEventListener('click', openBook);
+$('bookView').addEventListener('click', closeBook);
+$('letterX').addEventListener('click', () => closeLetter());
+$('letterScrim').addEventListener('click', () => closeLetter());
+$('letterPrev').addEventListener('click', () => stepLetter(-1));
+$('letterNext').addEventListener('click', () => stepLetter(1));
+
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('board').addEventListener('click', e => {
+  const b = e.target.closest('.adoor');
+  if (!b) return;
+  const d = +b.dataset.d, today = adventDay(KEEPSAKE_DAY);
+  if (d > today) {
+    b.classList.remove('shake');
+    void b.offsetWidth;
+    if (!reducedMotion()) b.classList.add('shake');
+    const n = d - today;
+    calToast(`Not yet. ${n} more sleep${n === 1 ? '' : 's'}.`);
+    return;
+  }
+  if (b.classList.contains('open')) return openLetter(d);
+  // Swing the door first, then the letter.
+  b.classList.replace('ready', 'open');
+  b.querySelector('.today-tag')?.remove();
+  markOpened(d);
+  b.setAttribute('aria-label', `${DATE_LABEL(d)}, opened`);
+  setTimeout(() => openLetter(d), reducedMotion() ? 0 : 700);
+});
+$('board').addEventListener('animationend', e => e.target.classList.remove('shake'));
+
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') return $('bookView').classList.contains('on') ? closeBook() : xmasOpen() ? closeXmasLetter() : letterDay != null ? closeLetter() : location.assign('index.html');
+  if (xmasOpen()) return;
+  if (letterDay != null && e.key === 'ArrowLeft') stepLetter(-1);
+  if (letterDay != null && e.key === 'ArrowRight') stepLetter(1);
+});
+// iOS Home Screen apps can report the screen one status bar short, so measure it.
+const probe = document.createElement('div');
+probe.style.cssText = 'position:absolute;top:0;height:env(safe-area-inset-top,0px);visibility:hidden';
+document.body.appendChild(probe);
+function fit() {
+  let h = innerHeight;
+  if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) h = Math.max(h, Math.min(Math.max(screen.width, screen.height), h + probe.offsetHeight));
+  document.documentElement.style.setProperty('--app-h', h + 'px');
+}
+fit(); addEventListener('resize', () => { fit(); fitBoard(); });
+$('bookImg').addEventListener('error', closeBook);
+$('letterImg').addEventListener('error', () => { $('letterImg').style.display = 'none'; });
+renderAdvent();
+document.fonts?.ready.then(fitBoard);
+</script>
+</body>
+</html>
