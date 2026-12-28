@@ -10,7 +10,8 @@
 <meta name="theme-color" content="#0B1437">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Not black-translucent: since iOS 26 that puts a blur over the top of the app. With "default" and #strip, iOS paints the status bar in the strip's colour. -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Fweather">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -19,6 +20,7 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body data-sky="day" data-panel="dark">
+<div id="strip" aria-hidden="true"></div>
 <div id="pull" aria-hidden="true"><span></span></div>
 <main id="app">
 

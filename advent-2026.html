@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#141f19">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Kalam:wght@400;700&display=swap">
@@ -188,6 +188,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 </style>
 </head>
 <body>
+<!-- Fixed, solid and over 10px tall, so iOS paints the status bar in this colour instead of blurring the top. -->
+<div aria-hidden="true" style="position:fixed;top:0;left:0;right:0;height:12px;background-color:#141f19;pointer-events:none"></div>
 <div id="app">
 <a class="back" href="index.html">back to the weather</a>
 <section class="sheet cal" id="adventSheet" aria-label="Fwea's advent calendar">

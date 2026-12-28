@@ -29,3 +29,4 @@ Plain HTML, CSS and JavaScript. No build step, no packages. Files sit flat in on
 - Shrek's walkthrough is the `TOUR` list in `content.js`: add, cut or reorder steps there. Mawie and the date tester are secrets, so the tour never mentions them.
 - Shrek's welcome mentions the button in the corner, so the speech bubble has to stay top right.
 - On iOS, Home Screen apps with the see-through status bar can report the screen one status bar short and clip fixed layers. So Glance and Day use `--app-h` (`fitScreen()`), sheets float clear of the bottom edge, and the page dims itself rather than using a backdrop. Don't pin anything fixed to the bottom.
+- **Status bar:** never set `black-translucent`. Since iOS 26 it puts a blur over the top of the app. Keep `default` and `#strip`: fixed, solid, full width, over 10px tall. iOS paints the status bar in its colour. Changing the tag only takes effect when the app is added to the Home Screen again.

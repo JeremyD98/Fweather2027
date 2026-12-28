@@ -191,6 +191,7 @@ function renderGlance() {
   $('voice').innerHTML = `${portrait(c, 40)}<span><b>${esc(c.name)}</b> ${esc(voiceLine)}</span>`;
   // The lighthouse needs about 120px, or only its foot would show.
   $('scene').classList.toggle('short', $('scene').offsetHeight < 122 * Math.max(1, innerWidth / 390));
+  $('scene').classList.toggle('tiny', $('scene').offsetHeight < 92 * Math.max(1, innerWidth / 390)); paintStrip();
 }
 function dayName(date, short) {
   const d = new Date(date + 'T12:00:00Z'); return d.toLocaleDateString('en-AU', { weekday: short ? 'short' : 'long', timeZone: 'UTC' });
@@ -232,7 +233,7 @@ function note(x, prev, d) {
 function renderHour() {
   const rows = dayRows(), x = rows.find(r => r.h === hour) || rows[rows.length - 1], p = place(); if (!x) return;
   const ms = Date.parse(x.t + ':00Z') - w.offset * 1000, sun = WX.sunHeight(ms, p.lat, p.lon), up = sun > -1, sky = WX.skyFor(x, sun), el = $('daySky'), d = w.days[dayIndex];
-  el.dataset.sky = sky; drawScene($('dayScene'), x, sky);
+  el.dataset.sky = sky; paintStrip(); drawScene($('dayScene'), x, sky);
   const rise = WX.mins(d.rise || 'T06:00'.padStart(16, '0')), set = WX.mins(d.set || 'T18:00'.padStart(16, '0')), f = up ? WX.clamp((x.h * 60 - rise) / (set - rise), 0, 1) : .5, o = $('dayOrb'), H = el.offsetHeight || 260, W = el.offsetWidth || 390;
   const hide = up && (sky === 'storm' || sky === 'grey'); o.style.cssText = hide ? 'display:none' : `width:76px;height:76px;left:${R(W * (.56 + .26 * f))}px;top:${Math.max(74, R(H * (.62 - .4 * (up ? Math.sin(f * Math.PI) : .9))))}px;transition:left .3s,top .3s`;
   drawOrb(o, up, x.feels, ms, 76);
@@ -337,6 +338,9 @@ const topOf = i => $(SCREENS[i]).offsetTop;
 const pageAt = (y = scrollY) => (y >= topOf(2) - 2 ? 2 : [0, 1, 2].reduce((best, i) => (Math.abs(topOf(i) - y) < Math.abs(topOf(best) - y) ? i : best), 0));
 function go(id) { scrollTo({ top: topOf(SCREENS.indexOf(id)), behavior: calm() ? 'auto' : 'smooth' }); }
 function settle() { const i = pageAt(); if (!touching && !touring() && scrollY < topOf(2) - 2 && Math.abs(scrollY - topOf(i)) > 2) go(SCREENS[i]); }
+// The strip at the very top takes the colour of whichever screen is under it.
+function paintStrip() { const i = [2, 1, 0].find(n => scrollY + 6 >= topOf(n)) ?? 0, s = $('strip'); s.dataset.sky = (i === 1 ? $('daySky') : document.body).dataset.sky; s.classList.toggle('flat', i === 2); }
+addEventListener('scroll', paintStrip, { passive: true });
 const settleSoon = () => { clearTimeout(settleTimer); settleTimer = setTimeout(settle, 180); };
 addEventListener('scroll', settleSoon, { passive: true });
 addEventListener('touchstart', () => { touching = true; }, { passive: true });

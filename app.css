@@ -25,6 +25,11 @@ h2 { font-size: 20px; font-weight: 800; }
 [data-panel=dark]  { --panel: #0B1437; --p-ink: #fff; --soft: #D5DEFF; --line: #2A3870; --track: #26355F; --accent: #FFD23F; --c-temp: #FFD23F; --c-rain: #8FC7FF; --c-wind: #fff; --c-hot: #FF7A59; }
 [data-panel=light] { --panel: #F4F8FC; --p-ink: #0B1437; --soft: #3F4F78; --line: #C6D3E4; --track: #D7E0EC; --accent: #1B4FD1; --c-temp: #C2571A; --c-rain: #2A6FC9; --c-wind: #0B1437; --c-hot: #C23B1E; }
 
+/* iOS reads this strip's colour for the status bar, and skips its blur, only if it is fixed, solid, full width and over 10px tall. */
+#strip { display: none; position: fixed; z-index: 21; top: 0; left: 0; right: 0; height: 12px; background-color: var(--tone); pointer-events: none; --tone: var(--s1); } #strip.flat { --tone: var(--panel); }
+@media (max-width: 500px) { #strip { display: block; } }
+.touring #strip { background-color: color-mix(in srgb, var(--tone) 26%, #050A20); } body:has(dialog[open]) #strip { background-color: color-mix(in srgb, var(--tone) 40%, #000); }
+
 /* The name, on the sky itself, home screen only. It takes the sky's own ink, so it reads on every one. */
 #banner { padding-top: calc(var(--top) + 10px); text-align: center; font-size: 11.5px; line-height: 18px; font-weight: 850; font-stretch: 125%; letter-spacing: .2em; text-indent: .2em; white-space: nowrap; }
 .up { position: absolute; z-index: 4; left: 50%; top: calc(var(--top) + 6px); transform: translateX(-50%); min-height: 44px; padding: 0 16px; border-radius: 12px; background: #FFD23F; color: #0B1437; font-weight: 750; } .up:not(:focus-visible) { opacity: 0; pointer-events: none; }
@@ -49,7 +54,7 @@ section { scroll-snap-align: start; scroll-snap-stop: always; position: relative
 #verdict { margin: clamp(12px, 3.6vh, 40px) var(--pad) 0; line-height: .94; font-weight: var(--wt, 900); font-stretch: var(--wd, 125%); letter-spacing: -.03em; text-wrap: balance; font-size: 54px; transition: font-weight .6s, font-stretch .6s; }
 #highlight { margin: clamp(8px, 1.8vh, 16px) var(--pad) 0; max-width: 330px; font-size: 18px; font-weight: 500; }
 #alertBar { flex: none; margin: 12px var(--pad) 0; padding: 10px 14px; border-radius: 12px; background: #FFD23F; color: #0B1437; font-weight: 700; font-size: 15px; min-height: 44px; }
-.scene { flex: 1 1 0; min-height: 40px; margin-top: 10px; } #dayScene { position: absolute; inset: 0; } .short .tower { display: none; } :is(.land, .stars) svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke: none; }
+.scene { flex: 1 1 0; min-height: 40px; margin-top: 10px; } #dayScene { position: absolute; inset: 0; } .short .tower { display: none; } .tiny :is(.clouds, .land path:not(.glint)) { display: none; } :is(.land, .stars) svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke: none; }
 #glance .panel { padding: 18px var(--pad) calc(var(--bot) + 6px); }
 #wear { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 4px; margin: 0 -8px; }
 #wear button { width: 100%; min-height: 84px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 4px 0; border-radius: 12px; font-size: 14px; line-height: 1.15; font-weight: 650; } #wear button.on { background: var(--track); }
