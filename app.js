@@ -228,6 +228,7 @@ function note(x, prev, d) {
   if (x.rain >= 40) return `${x.rain}% chance of a shower.`;
   if (x.gust >= 50) return `Blowy. Gusts to ${R(x.gust)}.`;
   if (x.uv >= 8) return `UV ${R(x.uv)}. Hat, SPF, shade.`;
+  if (WX.sky(x.code) === 'fog') return Math.abs(x.feels - x.temp) >= 2 ? `Foggy. Feels like ${R(x.feels)}°.` : 'Foggy.';
   if (Math.abs(x.feels - x.temp) >= 2) return `Feels like ${R(x.feels)}°.`;
   return { sun: x.h >= 19 || x.h < 6 ? 'Clear.' : 'Sunny.', partly: 'Some cloud.', cloud: 'Cloudy.', fog: 'Foggy.', rain: 'Maybe a shower.', storm: 'Unsettled.', snow: 'Snow?!' }[WX.sky(x.code)];
 }
