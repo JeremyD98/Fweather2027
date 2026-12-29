@@ -1,5 +1,5 @@
 // Keeps Fweather opening without signal, and shows alerts. Fresh files win whenever there is a connection.
-const CACHE = 'fweather-2027-v14';
+const CACHE = 'fweather-2027-v15';
 const FILES = ['./', 'index.html', 'app.css', 'app.js', 'core.js', 'content.js', 'config.js', 'archivo.woff2', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'advent-2026.html', '8a598cb2f310.jpg', 'face-rocky.jpg', 'face-walle.jpg', 'face-remy.jpg', 'face-orange.jpg', 'face-shrek.jpg'];
 // The book photo is added by hand, so it is only kept once it has been seen.
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

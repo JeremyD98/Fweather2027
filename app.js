@@ -153,9 +153,10 @@ function speak(i = dailyVoice()) { voice = i; voiceLine = lineFor(CHARACTERS[i])
 function showNote(text, ms) { clearTimeout(noteTimer); noteTimer = ms ? setTimeout(endNote, ms) : 0; $('highlight').textContent = text; }
 function endNote() { clearTimeout(noteTimer); noteTimer = null; document.querySelectorAll('#wear .on').forEach(x => x.classList.remove('on')); if (w) $('highlight').textContent = WX.highlight(w, iso()); }
 function fitVerdict() {
-  const el = $('verdict'), small = innerHeight < 700; let s = small ? 44 : 60; const room = el.parentElement.clientWidth - 48;
-  const tall = small ? 86 : Math.min(170, innerHeight * .17);
-  do { el.style.fontSize = s + 'px'; s -= 2; } while (s > 26 && (el.scrollHeight > tall || el.scrollWidth > room + 1));
+  const el = $('verdict'), small = innerHeight < 700; let s = small ? 34 : 44; const room = el.parentElement.clientWidth - 48;
+  const tall = small ? 68 : Math.min(92, innerHeight * .108);
+  el.style.transition = 'none'; // measure the final shape, not one still stretching
+  do { el.style.fontSize = s + 'px'; s -= 2; } while (s > 22 && (el.scrollHeight > tall || el.scrollWidth > room + 1)); el.style.transition = '';
 }
 // The sun comes up into place on opening and on refresh.
 let arriving = true;
@@ -176,7 +177,7 @@ function renderGlance() {
   const near = inNSW() && warns?.items?.find(x => x.near); $('alertBar').hidden = !near; if (near) $('alertBar').textContent = near.title;
   drawScene($('scene'), n, sky);
   // The sun (or moon) keeps to the right, clear of the words: high beside the temperature, or low over the sea.
-  const orb = $('orb'), day = sun > -1, high = day ? sun > 22 : true, size = high ? Math.min(184, innerHeight * .2) : 96, hidden = day && (sky === 'storm' || sky === 'grey');
+  const orb = $('orb'), day = sun > -1, high = day ? sun > 22 : true, size = high ? Math.min(150, innerHeight * .165) : 96, hidden = day && (sky === 'storm' || sky === 'grey');
   orb.style.cssText = hidden ? 'display:none' : `width:${size}px;height:${size}px;right:${high ? (day ? -20 : 26) : 70}px;` + (high ? `top:calc(var(--top) + ${R(innerHeight * .07 + 22)}px)` : `top:${$('scene').offsetTop + $('scene').offsetHeight * WX.clamp(.62 - sun / 60, .2, .8) - 48}px`);
   drawOrb(orb, day, n.feels, ms, 100); if (!day) orb.style.width = orb.style.height = '92px';
   orb.classList.toggle('low', day && !high); $('scene').classList.toggle('sunlow', day && !high && !hidden);
@@ -535,6 +536,9 @@ const probe = document.createElement('div'); probe.style.cssText = 'position:abs
 function fitScreen() {
   let h = innerHeight; if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) h = Math.max(h, Math.min(innerWidth < innerHeight ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), h + probe.offsetHeight));
   document.documentElement.style.setProperty('--app-h', h + 'px');
+  // Still drawing behind the clock means the icon was added before v14, and iOS keeps that setting until it is added again.
+  const old = navigator.standalone === true && probe.offsetHeight > 20; document.documentElement.classList.toggle('under', old);
+  $('version').textContent = 'Fweather 2027 · ' + CONFIG.version + (old ? ' · old icon, delete it and add it again' : '');
 }
 fitScreen(); addEventListener('pageshow', fitScreen);
 

@@ -1,6 +1,6 @@
 // Fweather 2027 settings. The app works with these as they are.
 const CONFIG = {
-  version: 'v14',
+  version: 'v15',
   // Paste your alert server's address here to turn on warnings and alerts (see server/README.md).
   // Example: 'https://fweather.yourname.workers.dev'
   server: '',
